@@ -64,6 +64,15 @@ class ArrayIndex(NDIndex):
             return (a,)
         raise TypeError(f"{self.__class__.__name__} must be created with an array with dtype {self.dtype.__name__}")
 
+    def __setstate__(self, state):
+        attrs, slots = state
+        if attrs is not None:
+            self.__dict__.update(attrs)
+        for name, value in slots.items():
+            setattr(self, name, value)
+        # NumPy can restore a read-only array as writable.
+        self.array.flags.writeable = False
+
     # These will allow array == ArrayIndex to give True or False instead of
     # returning an array.
     __array_ufunc__ = None
