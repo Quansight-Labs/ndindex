@@ -5,7 +5,7 @@ from numpy import arange, array, intp, empty, all as np_all
 from hypothesis import given, example
 from hypothesis.strategies import integers, one_of
 
-from pytest import raises
+from pytest import mark, raises
 
 from ..ndindex import ndindex
 from ..tuple import Tuple
@@ -179,6 +179,27 @@ def test_tuple_reduce_hypothesis(t, shape, kwargs):
                     assert np_all(arg.raw < 0)
                 else:
                     assert np_all(arg.raw >= 0)
+
+@mark.parametrize(("shape", "index"), [
+    ((0, 0), (..., 0, 0)),
+    ((0, 0, 3), (1, 2, ...)),
+    ((4, 2, 1), (..., None, 12, 5)),
+    ((2, 1, 4), (2, None, -2, ...)),
+    ((2, 3, 4, 5), (2, 3, ..., 4, 5)),
+    ((2, 1), (2, -2)),
+    ((4, 2, 1), (..., None, 1, 5)),
+    ((4, 2, 1), (..., array([0]), 5)),
+    ((4, 2, 1), (array([0]), 2, ...)),
+    ((0,), (0, 0)),
+])
+def test_tuple_reduce_reports_first_invalid_integer(shape, index):
+    a = empty(shape)
+    with raises(IndexError) as numpy_error:
+        a[index]
+    with raises(IndexError) as ndindex_error:
+        Tuple(*index).reduce(shape)
+    assert ndindex_error.value.args == numpy_error.value.args
+
 
 def test_tuple_reduce_explicit():
     # Some aspects of Tuple.reduce are hard to test as properties, so include
