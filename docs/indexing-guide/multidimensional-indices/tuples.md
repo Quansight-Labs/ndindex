@@ -357,8 +357,20 @@ argument to retain the dimension as a size `1` dimension instead.
 There are two final facts about tuple indices that should be noted before we
 move on to the other basic index types. First, as we saw above,
 
-> **if a tuple index has more elements than there are dimensions in an array,
-  it raises an `IndexError`.**
+> **if the integers and slices in a basic tuple index consume more axes than
+  the array has, it raises an `IndexError`.**
+
+Each integer or slice consumes one input axis. [`np.newaxis`](newaxis.md)
+adds an output axis without consuming an input axis, and [`...`](ellipses.md)
+fills in any remaining input axes. The following four-entry indices both work
+with the three-dimensional array `a`.
+
+```py
+>>> a[:, :, :, np.newaxis].shape
+(3, 2, 4, 1)
+>>> a[:, :, :, ...].shape
+(3, 2, 4)
+```
 
 Secondly, an array can be indexed by an empty tuple `()`. If we think about it
 for a moment, we said that every tuple index implicitly ends in enough trivial
