@@ -319,10 +319,10 @@ def asshape(shape, axis=None, *, allow_int=True, allow_negative=False):
         if val is None:
             raise ValueError("unknonwn (None) dimensions are not supported")
 
-        newshape.append(operator_index(shape[i]))
-
+        val = operator_index(val)
         if not allow_negative and val < 0:
             raise ValueError("unknown (negative) dimensions are not supported")
+        newshape.append(val)
 
     if axis is not None:
         if len(newshape) <= axis:
