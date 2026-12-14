@@ -462,6 +462,19 @@ def test_associated_axis(broadcastable_shapes, skip_axes):
     for i in range(-len(broadcasted_shape)-len(sk)-10, -len(broadcasted_shape)-len(sk)):
         assert associated_axis(broadcasted_shape, i, sk) is None
 
+def test_asshape_index_protocol():
+    class Dimension:
+        def __init__(self, size):
+            self.size = size
+
+        def __index__(self):
+            return self.size
+
+    assert broadcast_shapes((Dimension(3), 1), (1, 2)) == (3, 2)
+    with raises(ValueError, match="negative"):
+        asshape((Dimension(-1),))
+    assert asshape((Dimension(-1),), allow_negative=True) == (-1,)
+
 # TODO: add a hypothesis test for asshape
 def test_asshape():
     assert asshape(1) == (1,)
