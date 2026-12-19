@@ -265,6 +265,7 @@ class Tuple(_Tuple, NDIndexCommon):
 
         preargs = []
         removable = shape is not None
+        bounds_error = None
         begin_offset = args[:ellipsis_i].count(None)
         begin_offset -= sum(j.ndim - 1 for j in args[:ellipsis_i] if
                             isinstance(j, BooleanArray))
@@ -274,7 +275,16 @@ class Tuple(_Tuple, NDIndexCommon):
             elif isinstance(s, BooleanArray):
                 begin_offset += s.ndim - 1
             axis = ellipsis_i - i - begin_offset
-            reduced = s.reduce(shape, axis=axis, negative_int=negative_int)
+            try:
+                reduced = s.reduce(shape, axis=axis, negative_int=negative_int)
+            except IndexError as error:
+                if (arrays or not isinstance(s, Integer) or shape is None
+                    or not 0 <= axis < len(shape)):
+                    raise
+                # NumPy reports the first invalid basic integer. This loop
+                # walks backwards to remove full slices next to the ellipsis.
+                bounds_error = error
+                continue
             if (removable
                 and isinstance(reduced, Slice)
                 and reduced == Slice(0, shape[axis], 1)):
@@ -282,6 +292,8 @@ class Tuple(_Tuple, NDIndexCommon):
             else:
                 removable = False
                 preargs.insert(0, reduced)
+        if bounds_error is not None:
+            raise bounds_error
 
         if shape is None:
             endargs = [s.reduce(negative_int=negative_int) for s in args[ellipsis_i+1:]]
@@ -297,8 +309,17 @@ class Tuple(_Tuple, NDIndexCommon):
                 if not (isinstance(s, IntegerArray) and (0 in broadcast_shape or
                                                          False in args)):
                     # Array bounds are not checked when the broadcast shape is empty
-                    s = s.reduce(shape, axis=axis, negative_int=negative_int)
+                    try:
+                        s = s.reduce(shape, axis=axis, negative_int=negative_int)
+                    except IndexError as error:
+                        if (arrays or not isinstance(s, Integer)
+                            or not 0 <= axis < len(shape)):
+                            raise
+                        bounds_error = error
+                        continue
                 endargs.insert(0, s)
+            if bounds_error is not None:
+                raise bounds_error
 
         if shape is not None:
             # Remove redundant slices
