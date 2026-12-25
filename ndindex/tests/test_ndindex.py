@@ -186,3 +186,15 @@ def test_serialization(idx, protocol):
         assert all([i._reduced == True for i in t.args if isinstance(i, Slice)])
         roundtripped_t = serialize(t)
         assert all([i._reduced == True for i in roundtripped_t.args if isinstance(i, Slice)])
+
+
+def test_deepcopy_array_index():
+    class LabeledIndex(IntegerArray):
+        pass
+
+    index = LabeledIndex([1, 2])
+    index.label = "rows"
+    restored = copy.deepcopy(index)
+    assert restored.label == index.label
+    with raises(ValueError, match="read-only"):
+        restored.array[0] = 0
