@@ -92,6 +92,8 @@ class ChunkSize(ImmutableObject, Sequence):
 
         """
         shape = asshape(shape)
+        if len(shape) != len(self):
+            raise ValueError("chunks dimensions must equal the array dimensions")
         d = [ceiling(i, c) for i, c in zip(shape, self)]
         if 0 in d:
             return 1
