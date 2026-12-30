@@ -574,7 +574,28 @@ class Tuple(_Tuple, NDIndexCommon):
                     raise NotImplementedError("Tuple.as_subindex() is only implemented on slices with positive steps")
             if ... in index.args:
                 raise NotImplementedError("Tuple.as_subindex() is not yet implemented for tuples with ellipses")
-            for self_arg, index_arg in zip(self.args, index.args):
+            index_pos = 0
+            self_pos = 0
+            for self_arg in self.args:
+                # Newaxis and scalar True add an axis without consuming
+                # one, so they do not pair with an arg of index. They are
+                # carried over to the subindex unchanged. Scalar False
+                # indexes nothing, so the indices do not intersect.
+                if self_arg.raw is None:
+                    new_args.append(self_arg)
+                    self_pos += 1
+                    continue
+                if isinstance(self_arg, BooleanArray) and self_arg.shape == ():
+                    if not self_arg.array:
+                        raise ValueError("Indices do not intersect")
+                    new_args.append(self_arg)
+                    self_pos += 1
+                    continue
+                if index_pos >= len(index.args):
+                    break
+                index_arg = index.args[index_pos]
+                index_pos += 1
+                self_pos += 1
                 if (isinstance(self_arg, IntegerArray) and
                     isinstance(index_arg, Slice)):
                     if (self_arg.array < 0).any():
@@ -607,8 +628,8 @@ class Tuple(_Tuple, NDIndexCommon):
                     if isinstance(subindex, BooleanArray):
                         boolean_arrays.append(subindex)
                     new_args.append(subindex)
-            args_remainder = self.args[min(len(self.args), len(index.args)):]
-            index_remainder = index.args[min(len(self.args), len(index.args)):]
+            args_remainder = self.args[self_pos:]
+            index_remainder = index.args[index_pos:]
             if any(isinstance(i, ArrayIndex) and i.isempty() for i in
                    index_remainder):
                 raise ValueError("Indices do not intersect")
