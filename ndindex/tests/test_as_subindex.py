@@ -109,3 +109,34 @@ def test_as_subindex_hypothesis(idx1, idx2, shape):
             return
         asubindex2 = a1[subindex2.raw]
         assert_equal(asubindex2, asubindex)
+
+def test_as_subindex_newaxis_and_scalar_bool():
+    # Newaxis and scalar True add an axis without consuming one, so they
+    # should not pair with an axis of the index being subindexed. This is
+    # the documented ChunkSize.as_subchunks workflow.
+    from ..chunking import ChunkSize
+
+    a = arange(70).reshape((10, 7))
+    chunk_size = ChunkSize((4, 3))
+    for raw in [(None, slice(2, 5)), (slice(2, 5), None),
+                (True, slice(2, 5)), (slice(2, 5), True),
+                (None, True, slice(2, 5), None)]:
+        idx = ndindex(raw)
+        vals = []
+        for chunk in chunk_size.as_subchunks(idx, a.shape):
+            sub = idx.expand(a.shape).as_subindex(chunk)
+            vals += a[chunk.raw][sub.raw].ravel().tolist()
+        assert sorted(vals) == sorted(a[raw].ravel().tolist())
+
+    with raises(ValueError, match="do not intersect"):
+        ndindex((False, slice(2, 5))).expand(a.shape).as_subindex(
+            Tuple(slice(0, 4), slice(0, 3)))
+
+    # A scalar True past the paired axes is carried over, and a scalar
+    # False there does not intersect.
+    sub = ndindex((slice(0, 2), slice(0, 2), True)).as_subindex(
+        Tuple(slice(0, 1)))
+    assert sub.raw == (slice(0, 1, 1), slice(0, 2, None), True)
+    with raises(ValueError, match="do not intersect"):
+        ndindex((slice(0, 2), slice(0, 2), False)).as_subindex(
+            Tuple(slice(0, 1)))
