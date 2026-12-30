@@ -132,12 +132,11 @@ def test_as_subindex_newaxis_and_scalar_bool():
         ndindex((False, slice(2, 5))).expand(a.shape).as_subindex(
             Tuple(slice(0, 4), slice(0, 3)))
 
-    # A boolean array past the paired axes is carried over as-is, and an
-    # all-False one does not intersect.
-    b = arange(4).reshape((2, 2))
-    sub = ndindex((slice(0, 2), array([True, False]))).as_subindex(
+    # A scalar True past the paired axes is carried over, and a scalar
+    # False there does not intersect.
+    sub = ndindex((slice(0, 2), slice(0, 2), True)).as_subindex(
         Tuple(slice(0, 1)))
-    assert b[0:1][sub.raw].tolist() == [[0]]
+    assert sub.raw == (slice(0, 1, 1), slice(0, 2, None), True)
     with raises(ValueError, match="do not intersect"):
-        ndindex((slice(0, 2), array([False, False]))).as_subindex(
+        ndindex((slice(0, 2), slice(0, 2), False)).as_subindex(
             Tuple(slice(0, 1)))
