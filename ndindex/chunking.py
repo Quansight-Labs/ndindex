@@ -148,10 +148,11 @@ class ChunkSize(ImmutableObject, Sequence):
         should be sliced. Only those `c` for which `idx` includes at least one
         element are yielded.
 
-        That is to say, for each `c` index yielded, `a[c][idx.as_subindex(c)]`
-        will give those elements of `a[idx]` that are part of the `c` chunk,
-        and together they give all the elements of `a[idx]`. See also the
-        docstring of :meth:`~ndindex.NDIndex.as_subindex`.
+        That is to say, for each `c` index yielded,
+        `a[c][idx.expand(shape).as_subindex(c)]` will give those elements
+        of `a[idx]` that are part of the `c` chunk, and together they give
+        all the elements of `a[idx]`. See also the docstring of
+        :meth:`~ndindex.NDIndex.as_subindex`.
 
         This method is roughly equivalent to
 
